@@ -3550,12 +3550,34 @@ async function cbkFetchKline(code){
   if(arr){
     return arr.filter(x=>x.date>=startStr);
   }
-  // fallback：腾讯不复权实时接口（与新浪快照同口径，避免前复权导致数据对不上）
+  // fallback：腾讯接口（与新浪快照同口径 = 不复权）
+  // 【2026-12-04 修复】旧写法 param=code,day,start,end,130（5参）已被腾讯拒收，返回 {"code":1,"msg":"bad params"}，
+  //   导致所有"不在K线名单里"的正股一律显示「走势失败」。
+  //   改为：先走不复权端点 appstock/app/kline/kline；失败再退回 fqkline + 第6参（复权类型 qfq）。
+  //   注：原注释"腾讯接口被 CORS 拦"是误判，实测 HTTP 200、CORS 正常，真因是参数写法。
   const endStr=pad(end);
-  const url='https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param='+code+',day,'+startStr+','+endStr+',130';
-  const r=await fetch(url);const j=await r.json();
-  const node=Object.values(j.data)[0];
-  const fbArr=node.day||node.qfqday||node.hfqday;
+  const fbGet=async function(u){
+    for(let i=0;i<2;i++){
+      try{
+        const r=await fetch(u,{cache:'no-store'});
+        if(r&&r.ok){const t=await r.text();if(t.charAt(0)==='{')return JSON.parse(t);}
+      }catch(e){}
+      await new Promise(function(res){setTimeout(res,260);});
+    }
+    return null;
+  };
+  const fbUrls=[
+    'https://web.ifzq.gtimg.cn/appstock/app/kline/kline?param='+code+',day,'+startStr+','+endStr+',130',
+    'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param='+code+',day,'+startStr+','+endStr+',130,qfq'
+  ];
+  let fbArr=null;
+  for(let ui=0;ui<fbUrls.length&&!fbArr;ui++){
+    const j=await fbGet(fbUrls[ui]);
+    if(!j||j.code!==0||!j.data) continue;
+    const node=Object.values(j.data)[0]; if(!node) continue;
+    const a=node.day||node.qfqday||node.hfqday;
+    if(a&&a.length) fbArr=a;
+  }
   if(!fbArr||!fbArr.length) throw new Error('无数据');
   return fbArr.filter(x=>x[0]>=startStr).map(x=>({date:x[0],close:+x[2]}));
 }
