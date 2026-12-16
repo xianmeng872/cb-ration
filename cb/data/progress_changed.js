@@ -1,1 +1,1 @@
-window.PROGRESS_CHANGED = [{"stockCode": "301379", "stockName": "天山电子", "changeDate": "2026-12-15"},{"stockCode": "603565", "stockName": "中谷物流", "changeDate": "2026-12-14"},{"stockCode": "301587", "stockName": "中瑞股份", "changeDate": "2026-12-14"},{"stockCode": "605020", "stockName": "永和股份", "changeDate": "2026-12-09"}];
+window.PROGRESS_CHANGED = [{"stockCode": "301379", "stockName": "天山电子", "changeDate": "2026-12-15"},{"stockCode": "603565", "stockName": "中谷物流", "changeDate": "2026-12-14"},{"stockCode": "301587", "stockName": "中瑞股份", "changeDate": "2026-12-14"}];
