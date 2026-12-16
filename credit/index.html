@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>信用卡记账</title>
+<style>
+:root{
+  --brand:#166534; --brand2:#15803d; --brand-soft:#dcfce7; --brand-tint:#f0fdf4;
+  --ink:#111827; --sub:#6b7280; --mute:#9ca3af; --line:#eceeeb; --card:#ffffff;
+  --bg1:#f3f6f3; --bg2:#e9efea;
+  --red:#dc2626; --amber:#d97706; --blue:#2563eb;
+  --shadow:0 2px 14px rgba(20,40,25,.06);
+  --radius:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink);
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+#phone{max-width:440px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:40px}
+.screen{display:none}
+.screen.on{display:block}
+
+/* ---------- 登录 ---------- */
+#login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;gap:22px}
+#login:not(.on){display:none}
+.login-logo{width:66px;height:66px;border-radius:20px;background:linear-gradient(145deg,var(--brand),var(--brand2));
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;
+  box-shadow:0 10px 26px rgba(21,128,61,.28)}
+.login-t{text-align:center}
+.login-t h1{font-size:21px;margin:0 0 6px;letter-spacing:.5px}
+.login-t p{font-size:13px;color:var(--sub);margin:0}
+.login-box{width:100%;background:#fff;border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+.login-box label{display:block;font-size:12px;color:var(--sub);margin:0 0 8px}
+.pin-row{display:flex;gap:8px;justify-content:center;margin:6px 0 4px}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--mute);background:transparent;transition:.15s}
+.pin-dot.fill{background:var(--brand2);border-color:var(--brand2)}
+.pin-input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.btn{border:0;border-radius:14px;padding:13px 18px;font-size:14px;font-weight:600;cursor:pointer;transition:.15s;
+  font-family:inherit}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;width:100%;
+  box-shadow:0 6px 16px rgba(21,128,61,.22)}
+.btn-ghost{background:var(--brand-soft);color:var(--brand)}
+.btn-line{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.login-hint{font-size:11px;color:var(--mute);text-align:center;line-height:1.7}
+.link-btn{border:0;background:none;color:var(--brand);font-size:12.5px;cursor:pointer;margin-top:14px;font-family:inherit;text-decoration:underline}
+.err{color:var(--red);font-size:12px;min-height:16px;text-align:center}
+
+/* ---------- 顶栏 ---------- */
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 12px}
+.hround{width:36px;height:36px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:19px;box-shadow:var(--shadow);border:0;cursor:pointer;color:var(--ink);font-family:inherit}
+header h1{font-size:17px;margin:0;font-weight:600}
+
+/* ---------- 卡片切换 ---------- */
+.tabs{display:flex;gap:10px;padding:2px 16px 14px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;min-width:120px;background:#fff;border:1.5px solid transparent;border-radius:14px;padding:11px 14px;
+  box-shadow:var(--shadow);cursor:pointer;position:relative;transition:.15s}
+.tab.on{border-color:var(--brand2);background:var(--brand-tint)}
+.tab .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:middle}
+.tab.on .dot{background:var(--brand2)}
+.tab b{font-size:13.5px;font-weight:600}
+.tab small{display:block;font-size:11px;color:var(--sub);margin-top:3px}
+.tab.add{min-width:52px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--brand);font-weight:300}
+
+/* ---------- 操作条 ---------- */
+.ops{display:flex;gap:8px;padding:0 16px 14px;align-items:center}
+.op{border:0;border-radius:20px;padding:8px 15px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;
+  background:var(--brand-soft);color:var(--brand);transition:.15s}
+.op.main{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 4px 12px rgba(21,128,61,.2)}
+.op.ghost{margin-left:auto;background:#fff;border:1px solid var(--line);color:var(--sub);font-weight:500}
+.op:active{transform:scale(.97)}
+
+/* ---------- 概览卡 ---------- */
+.panel{background:var(--card);border-radius:var(--radius);margin:0 16px 12px;padding:20px;box-shadow:var(--shadow)}
+.panel-top{display:flex;justify-content:space-between;align-items:flex-start}
+.panel-label{font-size:12px;color:var(--sub)}
+.due{text-align:right}
+.due .k{font-size:12px;color:var(--sub)}
+.due .v{font-size:18px;font-weight:700;color:var(--brand2)}
+.due .v.warn{color:var(--red)}
+.amount{font-size:34px;font-weight:750;letter-spacing:-1px;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.countdown{font-size:12px;color:var(--sub)}
+.countdown b{color:var(--ink)}
+.bar{height:6px;background:#eef1ee;border-radius:6px;overflow:hidden;margin:16px 0 6px}
+.bar>i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .4s}
+.bar-lab{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-bottom:16px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:15px 8px;border-top:1px solid var(--line);padding-top:16px}
+.metric b{display:block;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.metric span{font-size:11px;color:var(--sub)}
+.metric.pos b{color:var(--brand2)}
+
+/* ---------- 额度说明 ---------- */
+.explain{margin:0 16px 18px}
+.explain summary{list-style:none;font-size:12px;color:var(--sub);text-align:center;cursor:pointer;padding:6px}
+.explain summary::-webkit-details-marker{display:none}
+.explain summary::after{content:" ⌄";display:inline-block;transition:.2s}
+.explain[open] summary::after{transform:rotate(180deg)}
+.explain .body{background:rgba(255,255,255,.7);border-radius:12px;padding:14px 16px;font-size:12px;color:var(--sub);
+  line-height:1.9;margin-top:8px}
+.explain .body code{background:var(--brand-soft);color:var(--brand);padding:1px 5px;border-radius:5px;font-size:11px}
+
+/* ---------- 明细 ---------- */
+.detail{margin:0 16px}
+.detail-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.detail-head b{font-size:15px}
+.export{border:0;background:var(--brand-tint);color:var(--brand);border-radius:16px;padding:7px 13px;font-size:12px;
+  font-weight:600;cursor:pointer;font-family:inherit}
+.filters{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 14px;font-size:12px;cursor:pointer;
+  font-family:inherit;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.search{flex:1;min-width:120px;border:1px solid var(--line);background:#fff;border-radius:16px;padding:7px 12px;
+  font-size:12px;font-family:inherit;outline:none;color:var(--ink)}
+.search:focus{border-color:var(--brand2)}
+.date-h{font-size:12px;color:var(--sub);margin:14px 0 4px}
+.tx{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.tx:last-child{border-bottom:0}
+.tx .t{font-size:14px;font-weight:600}
+.tx .s{font-size:11px;color:var(--sub);margin-top:2px}
+.tx .v{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tx .v.exp{color:var(--ink)}
+.tx .v.rep{color:var(--brand2)}
+.tx .del{color:var(--mute);font-size:16px;border:0;background:none;cursor:pointer;margin-left:10px;font-family:inherit;padding:2px 6px}
+.empty{text-align:center;color:var(--mute);font-size:13px;padding:30px 0}
+
+/* ---------- 弹窗 ---------- */
+.mask{position:absolute;inset:0;background:rgba(15,23,42,.4);display:none;align-items:flex-end;z-index:20;border-radius:0}
+.mask.on{display:flex}
+.sheet{width:100%;background:#fff;border-radius:22px 22px 0 0;padding:22px 20px 26px;animation:up .22s ease}
+@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 4px;font-size:17px}
+.sheet .sub{font-size:12px;color:var(--sub);margin:0 0 18px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--sub);margin-bottom:6px}
+.field input,.field select{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px;
+  font-family:inherit;outline:none;color:var(--ink);background:#fff}
+.field input:focus,.field select:focus{border-color:var(--brand2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px;font-size:13px;
+  cursor:pointer;font-family:inherit;color:var(--sub)}
+.seg button.on{background:var(--brand-soft);border-color:var(--brand2);color:var(--brand);font-weight:600}
+.sheet-actions{display:flex;gap:10px;margin-top:8px}
+.sheet-actions .btn{flex:1}
+.danger{color:var(--red);font-size:12px;background:#fef2f2;border:0;border-radius:12px;padding:11px;width:100%;
+  cursor:pointer;font-family:inherit;margin-top:6px}
+
+/* ---------- 提示 ---------- */
+.toast{position:absolute;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:rgba(17,24,39,.92);
+  color:#fff;font-size:13px;padding:10px 18px;border-radius:20px;opacity:0;pointer-events:none;transition:.25s;z-index:40;
+  white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.ver{text-align:center;font-size:10px;color:var(--mute);padding:6px 0 2px}
+.cloud-tag{font-size:10px;color:var(--sub);background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px 8px}
+</style>
+</head>
+<body>
+<div id="phone">
+
+  <!-- ===== 登录 ===== -->
+  <section id="login" class="screen on">
+    <div class="login-logo">💳</div>
+    <div class="login-t"><h1>信用卡记账</h1><p id="loginSub">登录账号，跨设备同步额度与明细</p></div>
+    <div class="login-box">
+      <div class="field"><label>用户名</label><input id="authUser" autocomplete="username" placeholder="字母/数字，2-20位"></div>
+      <div class="field"><label>密码</label><input id="authPass" type="password" autocomplete="current-password" placeholder="至少6位"></div>
+      <div class="err" id="loginErr"></div>
+      <button class="btn btn-primary" id="authSubmit">登录</button>
+      <div style="text-align:center"><button class="link-btn" id="authSwitch">没有账号？注册一个</button></div>
+    </div>
+    <div class="login-hint">数据存云端 · 同一账号手机/电脑通用<br>30 天免登录</div>
+  </section>
+
+  <!-- ===== 主界面 ===== -->
+  <section id="main" class="screen">
+    <header>
+      <button class="hround" id="btnLock" title="锁定">‹</button>
+      <h1>信用卡记账</h1>
+      <button class="hround" id="btnMore" title="设置">•••</button>
+    </header>
+    <div class="tabs" id="tabs"></div>
+    <div class="ops">
+      <button class="op main" id="opExpense">+ 记消费</button>
+      <button class="op" id="opRepay">记还款</button>
+      <button class="op ghost" id="opCard">卡资料</button>
+    </div>
+
+    <div class="panel" id="panel"></div>
+
+    <details class="explain">
+      <summary>额度是怎么算的</summary>
+      <div class="body">
+        可用额度（含溢缴款） = <code>总额度 − 已用额度 + 溢缴款</code><br>
+        已用额度 = <code>未出账消费 + 本期应还（未还部分）</code><br>
+        剩余额度 = <code>总额度 − 已用额度</code><br>
+        多还的部分记为溢缴款，会加回可用额度。每记一笔消费/还款，以上数字自动重算。
+      </div>
+    </details>
+
+    <div class="detail">
+      <div class="detail-head"><b id="detailTitle">明细</b><button class="export" id="btnExport">导出 CSV</button></div>
+      <div class="filters">
+        <button class="chip on" data-f="all">全部</button>
+        <button class="chip" data-f="expense">消费</button>
+        <button class="chip" data-f="repay">还款</button>
+        <input class="search" id="search" placeholder="搜索备注 / 分类">
+      </div>
+      <div id="txList"></div>
+    </div>
+
+    <div class="ver">v20261216-sync2 · <span class="cloud-tag" id="cloudTag">云端同步</span></div>
+  </section>
+
+  <!-- ===== 底部弹窗 ===== -->
+  <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+"use strict";
+/* ============ 云同步配置（凭证到位后填 apiBase 即可） ============
+   接口对齐现有账号系统：
+     POST {apiBase}/api/auth/register|login   -> {token}
+     GET  {apiBase}/data/wg/<user>.json       -> 账本
+     PUT  {apiBase}/data/wg/<user>.json       -> 保存账本
+   留空 = 纯本地 localStorage 模式。
+*/
+const CONFIG = { apiBase: "", cloudUser: "" };   // 保留兼容
+const API_BASE = "https://ledger-credit-ledger-fbzmulfqzt.cn-hangzhou.fcapp.run";  // FC 云端 API（跨域，网关已处理 CORS）
+
+const KEY = "credit_ledger_v1";
+const TOKEN_KEY = "credit_token_v1";
+
+/* ---------- 轻量哈希（本地门禁用，纯 JS，file:// 可用） ---------- */
+function cyrb53(str, seed){
+  seed = seed | 0 || 0;
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for(let i=0;i<str.length;i++){
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
+  return (4294967296*(2097151 & h2)+(h1>>>0)).toString(16).padStart(12,"0");
+}
+
+/* ---------- 初始账本 ---------- */
+function defaultBook(){
+  return {
+    pinHash: "",
+    updatedAt: Date.now(),
+    activeCardId: "c1",
+    cards: [
+      {
+        id:"c1", name:"飞Pluse", bank:"招商银行",
+        limit:6900, billDay:10, repayDay:7,
+        unbilled:680, bill:0, paid:0, overpay:201.46,
+        nextBillDate:"2027-01-10", nextRepayDate:"2027-02-07",
+        txs:[
+          {id:"t1",date:"2026-12-16",type:"expense",amount:38,note:"星巴克咖啡",cat:"餐饮",billed:false},
+          {id:"t2",date:"2026-12-15",type:"expense",amount:642,note:"京东商城",cat:"购物",billed:false},
+          {id:"t3",date:"2026-12-05",type:"repay",amount:201.46,note:"还款（形成溢缴款）",cat:"还款"}
+        ]
+      },
+      {
+        id:"c2", name:"雅pluse", bank:"中信银行",
+        limit:50000, billDay:15, repayDay:5,
+        unbilled:3200, bill:5800, paid:1000, overpay:0,
+        nextBillDate:"2027-01-15", nextRepayDate:"2027-02-05",
+        txs:[
+          {id:"t4",date:"2026-12-16",type:"expense",amount:3200,note:"春秋航空机票",cat:"旅行",billed:false},
+          {id:"t5",date:"2026-12-12",type:"repay",amount:1000,note:"本期还款",cat:"还款"},
+          {id:"t6",date:"2026-12-10",type:"expense",amount:5800,note:"家电采购",cat:"购物",billed:true}
+        ]
+      }
+    ]
+  };
+}
+
+let book = loadBook();
+function loadBook(){
+  try{ const raw = localStorage.getItem(KEY); if(raw){ const b=JSON.parse(raw); if(b&&Array.isArray(b.cards)) return b; } }catch(e){}
+  return defaultBook();
+}
+function saveBook(){ book.updatedAt=Date.now(); localStorage.setItem(KEY, JSON.stringify(book)); }
+
+/* ---------- 存储：云 or 本地 ---------- */
+async function persist(){
+  saveBook();
+  const tok = localStorage.getItem(TOKEN_KEY);
+  if(!tok) return;
+  try{
+    const r = await fetch(API_BASE+"/api/data?token="+encodeURIComponent(tok),{method:"PUT",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(book)});
+    if(r.status===401){ toast("登录已过期，请重新登录"); }
+    else if(!r.ok){ toast("云端保存失败，已存本机"); }
+  }catch(e){ toast("离线，已存本机"); }
+}
+
+async function pullData(){
+  $("#cloudTag").textContent="云端同步中";
+  const tok = localStorage.getItem(TOKEN_KEY);
+  if(!tok){ showLogin(); return false; }
+  try{
+    const r = await fetch(API_BASE+"/api/data?token="+encodeURIComponent(tok),{headers:{"Authorization":"Bearer "+tok}});
+    if(r.ok){
+      const remote = await r.json();
+      if(remote && Array.isArray(remote.cards)){ book = remote; saveBook(); }
+      else { await persist(); }
+      $("#cloudTag").textContent="云端已同步";
+      return true;
+    }
+    if(r.status===401){ localStorage.removeItem(TOKEN_KEY); showLogin(); $("#loginErr").textContent="登录已过期，请重新登录"; return false; }
+    $("#cloudTag").textContent="云端离线";
+    return true;
+  }catch(e){ $("#cloudTag").textContent="云端离线（用本地数据）"; return true; }
+}
+
+/* ---------- 当前卡与派生计算 ---------- */
+function curCard(){ return book.cards.find(c=>c.id===book.activeCardId) || book.cards[0]; }
+function calc(c){
+  const due = c.bill - c.paid;                       // 本期应还（未还部分）
+  const used = c.unbilled + Math.max(0, due);        // 已用额度
+  const remain = c.limit - used;                     // 剩余额度
+  const available = remain + c.overpay;              // 可用额度（含溢缴款）
+  return {due, used, remain, available, pct: c.limit>0 ? Math.min(100,Math.round(used/c.limit*100)) : 0};
+}
+function fmt(n){ return "¥"+Number(n||0).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function daysLeft(dateStr){
+  if(!dateStr) return null;
+  const d=new Date(dateStr+"T00:00:00"), t=new Date(); t.setHours(0,0,0,0);
+  return Math.ceil((d-t)/86400000);
+}
+function uid(){ return "t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+/* ---------- DOM 工具 ---------- */
+const $ = s=>document.querySelector(s);
+const el = (html)=>{ const d=document.createElement("div"); d.innerHTML=html.trim(); return d.firstElementChild; };
+let toastTimer;
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove("on"),1600); }
+
+/* ---------- 渲染 ---------- */
+function renderTabs(){
+  const wrap=$("#tabs"); wrap.innerHTML="";
+  book.cards.forEach(c=>{
+    const m=calc(c);
+    const tab=el(`<div class="tab ${c.id===book.activeCardId?"on":""}" data-id="${c.id}">
+      <span class="dot"></span><b>${esc(c.name)}</b>
+      <small>${m.due>0?"待还 "+fmt(m.due):"本期已还清"}</small></div>`);
+    tab.onclick=()=>{ book.activeCardId=c.id; saveBook(); renderAll(); };
+    wrap.appendChild(tab);
+  });
+  const add=el(`<div class="tab add" title="新增卡">+</div>`);
+  add.onclick=openAddCard; wrap.appendChild(add);
+}
+function renderPanel(){
+  const c=curCard(), m=calc(c), dl=daysLeft(c.nextRepayDate);
+  const dueTxt = m.due>0 ? `<div class="v warn">待还 ${fmt(m.due)}</div>` : `<div class="v">已还清</div>`;
+  $("#panel").innerHTML=`
+    <div class="panel-top">
+      <div class="panel-label">可用额度（含溢缴款）</div>
+      <div class="due"><div class="k">本期应还</div>${dueTxt}</div>
+    </div>
+    <div class="amount">${fmt(m.available)}</div>
+    <div class="countdown">下个还款日 ${fmtDate(c.nextRepayDate)}，${dl!=null?`还有 <b>${dl}</b> 天`:""}</div>
+    <div class="bar"><i style="width:${m.pct}%"></i></div>
+    <div class="bar-lab"><span>已用 ${fmt(m.used)}（${m.pct}%）</span><span>总额度 ${fmt(c.limit)}</span></div>
+    <div class="metrics">
+      <div class="metric"><b>${fmt(m.used)}</b><span>已用额度</span></div>
+      <div class="metric"><b>${fmt(c.limit)}</b><span>总额度</span></div>
+      <div class="metric"><b>${fmt(c.overpay)}</b><span>溢缴款</span></div>
+      <div class="metric pos"><b>${fmt(m.remain)}</b><span>剩余额度</span></div>
+      <div class="metric"><b>${fmt(c.unbilled)}</b><span>未出账消费</span></div>
+      <div class="metric"><b>${fmt(c.bill)}</b><span>本期账单</span></div>
+      <div class="metric"><b>${fmt(c.paid)}</b><span>本期已还</span></div>
+      <div class="metric"><b>每月 ${c.billDay} 号</b><span>账单日 · 下个 ${fmtDate(c.nextBillDate)}</span></div>
+      <div class="metric"><b>每月 ${c.repayDay} 号</b><span>还款日 · ${fmtDate(c.nextRepayDate)}</span></div>
+    </div>`;
+}
+function renderDetail(){
+  const c=curCard(); $("#detailTitle").textContent="明细 · "+c.name;
+  const f=document.querySelector(".chip.on")?.dataset.f||"all";
+  const q=$("#search").value.trim().toLowerCase();
+  let txs=c.txs.slice().sort((a,b)=> b.date.localeCompare(a.date) || (b.id>a.id?1:-1));
+  txs=txs.filter(t=>(f==="all"||t.type===f) && (!q|| (t.note+" "+t.cat).toLowerCase().includes(q)));
+  const list=$("#txList"); list.innerHTML="";
+  if(!txs.length){ list.innerHTML='<div class="empty">没有符合条件的记录</div>'; return; }
+  let lastDate="";
+  txs.forEach(t=>{
+    if(t.date!==lastDate){ lastDate=t.date; list.appendChild(el(`<div class="date-h">${t.date} · ${weekday(t.date)}</div>`)); }
+    const sign=t.type==="repay"?"+":"−";
+    const row=el(`<div class="tx">
+      <div><div class="t">${esc(t.note)}</div>
+        <div class="s">${t.type==="repay"?"还款":(t.billed?"消费 · 已出账":"消费 · 未出账")} · ${esc(t.cat||"未分类")}</div></div>
+      <div><span class="v ${t.type==="repay"?"rep":"exp"}">${sign}${fmt(t.amount)}</span>
+        <button class="del" title="删除">×</button></div></div>`);
+    row.querySelector(".del").onclick=()=>delTx(t.id);
+    list.appendChild(row);
+  });
+}
+function renderAll(){ renderTabs(); renderPanel(); renderDetail(); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m])); }
+function fmtDate(s){ if(!s) return "—"; const p=s.split("-"); return `${+p[1]}月${+p[2]}日`; }
+function weekday(s){ const d=new Date(s+"T00:00:00"); return "周"+"日一二三四五六".charAt(d.getDay()); }
+
+/* ---------- 记账操作 ---------- */
+function openSheet(html){ $("#sheet").innerHTML=html; $("#mask").classList.add("on"); }
+function closeSheet(){ $("#mask").classList.remove("on"); }
+$("#mask").onclick=e=>{ if(e.target===$("#mask")) closeSheet(); };
+
+let txType="expense";
+function openTx(type){
+  txType=type;
+  const today=new Date().toISOString().slice(0,10);
+  const isExp=type==="expense";
+  openSheet(`<h3>${isExp?"记一笔消费":"记一笔还款"}</h3>
+    <p class="sub">记账后额度自动重算</p>
+    <div class="field"><label>类型</label>
+      <div class="seg"><button data-t="expense" class="${isExp?"on":""}">消费</button>
+      <button data-t="repay" class="${!isExp?"on":""}">还款</button></div></div>
+    <div class="grid2">
+      <div class="field"><label>金额</label><input id="fAmt" type="number" inputmode="decimal" step="0.01" placeholder="0.00"></div>
+      <div class="field"><label>日期</label><input id="fDate" type="date" value="${today}"></div>
+    </div>
+    <div class="field"><label>备注</label><input id="fNote" placeholder="如：星巴克 / 本期还款"></div>
+    ${isExp?`<div class="field"><label>分类</label>
+      <select id="fCat"><option>餐饮</option><option>购物</option><option>交通</option><option>旅行</option>
+      <option>日用</option><option>娱乐</option><option>医疗</option><option>其他</option></select></div>`:""}
+    <div class="sheet-actions"><button class="btn btn-line" id="cancel">取消</button>
+      <button class="btn btn-primary" id="saveTx">保存</button></div>`);
+  $("#sheet").querySelectorAll(".seg button").forEach(b=>b.onclick=()=>openTx(b.dataset.t));
+  $("#cancel").onclick=closeSheet;
+  $("#saveTx").onclick=saveTx;
+  $("#fAmt").focus();
+}
+function saveTx(){
+  const amt=parseFloat($("#fAmt").value);
+  if(!(amt>0)){ toast("请输入正确金额"); return; }
+  const date=$("#fDate").value||new Date().toISOString().slice(0,10);
+  const note=$("#fNote").value.trim()||(txType==="repay"?"还款":"消费");
+  const c=curCard();
+  if(txType==="expense"){
+    const cat=$("#fCat")?.value||"其他";
+    const billDay=parseInt(c.billDay)||10;
+    const day=parseInt(date.split("-")[2]);
+    const billed=day<=billDay;                 // 账单日及之前 = 已出账，计入本期账单
+    if(billed) c.bill=+(c.bill+amt).toFixed(2); else c.unbilled=+(c.unbilled+amt).toFixed(2);
+    c.txs.push({id:uid(),date,type:"expense",amount:amt,note,cat,billed});
+    toast(billed?"已记入本期账单":"已计入未出账消费");
+  }else{
+    const due=Math.max(0,c.bill-c.paid);
+    const toBill=Math.min(amt,due);
+    c.paid=+(c.paid+toBill).toFixed(2);
+    c.overpay=+(c.overpay+(amt-toBill)).toFixed(2);
+    c.txs.push({id:uid(),date,type:"repay",amount:amt,note,cat:"还款"});
+    toast(amt>due?"已还款，超出部分计入溢缴款":"还款成功");
+  }
+  closeSheet(); persist().then(renderAll);
+}
+function delTx(id){
+  const c=curCard(), i=c.txs.findIndex(t=>t.id===id); if(i<0) return;
+  const t=c.txs[i];
+  if(!confirm("删除这条记录？额度会自动冲回。")) return;
+  if(t.type==="expense"){ if(t.billed) c.bill=+(c.bill-t.amount).toFixed(2); else c.unbilled=+(c.unbilled-t.amount).toFixed(2); }
+  else{
+    let back=t.amount, usePaid=Math.min(back,c.paid); c.paid=+(c.paid-usePaid).toFixed(2); back-=usePaid;
+    c.overpay=+(c.overpay-back).toFixed(2);
+  }
+  c.txs.splice(i,1); persist().then(renderAll); toast("已删除并冲回额度");
+}
+
+/* ---------- 卡资料 / 新增卡 ---------- */
+function openCard(card){
+  const isNew=!card;
+  const c=card||{id:uid(),name:"",bank:"",limit:0,billDay:10,repayDay:7,unbilled:0,bill:0,paid:0,overpay:0,
+    nextBillDate:"",nextRepayDate:"",txs:[]};
+  openSheet(`<h3>${isNew?"新增信用卡":"卡资料"}</h3>
+    <p class="sub">额度基准来自银行账单，可手动校正</p>
+    <div class="grid2">
+      <div class="field"><label>卡名称</label><input id="cName" value="${esc(c.name)}" placeholder="如：飞Pluse"></div>
+      <div class="field"><label>银行</label><input id="cBank" value="${esc(c.bank)}" placeholder="如：招商银行"></div>
+      <div class="field"><label>总额度</label><input id="cLimit" type="number" step="0.01" value="${c.limit}"></div>
+      <div class="field"><label>账单日（每月几号）</label><input id="cBillDay" type="number" min="1" max="31" value="${c.billDay}"></div>
+      <div class="field"><label>还款日（每月几号）</label><input id="cRepayDay" type="number" min="1" max="31" value="${c.repayDay}"></div>
+      <div class="field"><label>下个还款日</label><input id="cRepayDate" type="date" value="${c.nextRepayDate||""}"></div>
+      <div class="field"><label>下个账单日</label><input id="cBillDate" type="date" value="${c.nextBillDate||""}"></div>
+      <div class="field"><label>溢缴款</label><input id="cOverpay" type="number" step="0.01" value="${c.overpay}"></div>
+      <div class="field"><label>未出账消费</label><input id="cUnbilled" type="number" step="0.01" value="${c.unbilled}"></div>
+      <div class="field"><label>本期账单</label><input id="cBill" type="number" step="0.01" value="${c.bill}"></div>
+      <div class="field"><label>本期已还</label><input id="cPaid" type="number" step="0.01" value="${c.paid}"></div>
+    </div>
+    <div class="sheet-actions">
+      ${isNew?"":'<button class="danger" id="delCard">删除此卡</button>'}
+      <button class="btn btn-line" id="cancel">取消</button>
+      <button class="btn btn-primary" id="saveCard">保存</button></div>`);
+  $("#cancel").onclick=closeSheet;
+  $("#saveCard").onclick=()=>{
+    const name=$("#cName").value.trim(); if(!name){ toast("请填卡名称"); return; }
+    Object.assign(c,{
+      name, bank:$("#cBank").value.trim(),
+      limit:+$("#cLimit").value||0, billDay:+$("#cBillDay").value||10, repayDay:+$("#cRepayDay").value||7,
+      nextRepayDate:$("#cRepayDate").value, nextBillDate:$("#cBillDate").value,
+      overpay:+$("#cOverpay").value||0, unbilled:+$("#cUnbilled").value||0,
+      bill:+$("#cBill").value||0, paid:+$("#cPaid").value||0
+    });
+    if(isNew){ book.cards.push(c); book.activeCardId=c.id; }
+    closeSheet(); persist().then(renderAll); toast(isNew?"卡片已添加":"已保存");
+  };
+  if(!isNew) $("#delCard").onclick=()=>{
+    if(book.cards.length<=1){ toast("至少保留一张卡"); return; }
+    if(!confirm("删除卡片「"+c.name+"」及其全部明细？")) return;
+    book.cards=book.cards.filter(x=>x.id!==c.id); book.activeCardId=book.cards[0].id;
+    closeSheet(); persist().then(renderAll); toast("卡片已删除");
+  };
+}
+function openAddCard(){ openCard(null); }
+
+/* ---------- 导出 CSV ---------- */
+$("#btnExport").onclick=()=>{
+  const c=curCard();
+  const rows=[["卡名","日期","类型","金额","备注","分类","出账状态"]];
+  c.txs.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>rows.push([
+    c.name,t.date,t.type==="repay"?"还款":"消费",t.amount,t.note,t.cat||"",
+    t.type==="repay"?"":(t.billed?"已出账":"未出账")
+  ]));
+  const csv="\ufeff"+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download=`信用卡明细_${c.name}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(a.href); toast("已导出 CSV");
+};
+
+/* ---------- 筛选 ---------- */
+document.querySelectorAll(".chip").forEach(ch=>ch.onclick=()=>{
+  document.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));
+  ch.classList.add("on"); renderDetail();
+});
+$("#search").oninput=renderDetail;
+
+/* ---------- 设置（更多） ---------- */
+$("#btnMore").onclick=()=>{
+  openSheet(`<h3>设置</h3><p class="sub">账号与数据</p>
+    <div class="field"><label>当前账号</label><input value="${esc(localStorage.getItem("cc_user")||"")}" disabled></div>
+    <div class="field"><label>同步状态</label><input value="云端同步 · 30天免登录" disabled></div>
+    <div class="sheet-actions">
+      <button class="btn btn-line" id="cancel">关闭</button>
+      <button class="btn btn-primary" id="logout">退出登录</button></div>
+    <button class="danger" id="resetAll" style="color:#dc2626">清空云端账本并重置</button>`);
+  $("#cancel").onclick=closeSheet;
+  $("#logout").onclick=()=>{
+    localStorage.removeItem(TOKEN_KEY); localStorage.removeItem("cc_user");
+    closeSheet(); showLogin();
+  };
+  $("#resetAll").onclick=async()=>{
+    if(!confirm("清空云端全部卡片和明细？此操作不可恢复！")) return;
+    book=defaultBook(); await persist(); closeSheet(); renderAll(); toast("已重置为初始数据");
+  };
+};
+$("#btnLock").onclick=()=>{ showLogin(); };
+
+/* ---------- 账号登录 ---------- */
+let authMode="login";
+function showLogin(){
+  $("#main").classList.remove("on"); $("#login").classList.add("on");
+  $("#loginErr").textContent="";
+}
+function showMain(){ $("#login").classList.remove("on"); $("#main").classList.add("on"); renderAll(); }
+function setAuthMode(m){
+  authMode=m;
+  $("#authSubmit").textContent = m==="login"?"登录":"注册并登录";
+  $("#authSwitch").textContent = m==="login"?"没有账号？注册一个":"已有账号？返回登录";
+  $("#loginSub").textContent = m==="login"?"登录账号，跨设备同步额度与明细":"创建账号，开始云端记账";
+  $("#loginErr").textContent="";
+}
+$("#authSwitch").onclick=()=>setAuthMode(authMode==="login"?"register":"login");
+
+async function auth(mode){
+  const u=$("#authUser").value.trim(), p=$("#authPass").value;
+  const err=$("#loginErr");
+  if(!/^[A-Za-z0-9_-]{2,20}$/.test(u)){ err.textContent="用户名2-20位（字母数字下划线横线）"; return; }
+  if(p.length<6){ err.textContent="密码至少6位"; return; }
+  err.textContent=""; $("#authSubmit").disabled=true;
+  try{
+    const r=await fetch(API_BASE+"/api/"+mode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:u,pass:p})});
+    const j=await r.json();
+    if(!r.ok){ err.textContent=j.error||"操作失败"; return; }
+    localStorage.setItem(TOKEN_KEY, j.token);
+    localStorage.setItem("cc_user", u);
+    CONFIG.cloudUser=u;
+    const ok=await pullData();
+    if(ok){ toast(mode==="register"?"注册成功":"登录成功"); showMain(); }
+  }catch(e){ err.textContent="连接失败，请稍后重试"; }
+  finally{ $("#authSubmit").disabled=false; }
+}
+$("#authSubmit").onclick=()=>auth(authMode);
+$("#authPass").onkeydown=e=>{ if(e.key==="Enter") auth(authMode); };
+
+/* ---------- 操作按钮绑定 ---------- */
+$("#opExpense").onclick=()=>openTx("expense");
+$("#opRepay").onclick=()=>openTx("repay");
+$("#opCard").onclick=()=>openCard(curCard());
+
+/* ---------- 启动 ---------- */
+CONFIG.cloudUser = localStorage.getItem("cc_user")||"";
+if(localStorage.getItem(TOKEN_KEY)){ pullData().then(ok=>{ if(ok) showMain(); }); }
+else showLogin();
+</script>
+</body>
+</html>
