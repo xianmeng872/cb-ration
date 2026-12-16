@@ -92,10 +92,12 @@ header h1{font-size:17px;margin:0;font-weight:600}
 .bar{height:6px;background:#eef1ee;border-radius:6px;overflow:hidden;margin:16px 0 6px}
 .bar>i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .4s}
 .bar-lab{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-bottom:16px}
-.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:15px 8px;border-top:1px solid var(--line);padding-top:16px}
-.metric b{display:block;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
-.metric span{font-size:11px;color:var(--sub)}
-.metric.pos b{color:var(--brand2)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 8px;border-top:1px solid var(--line);padding-top:18px}
+.metric{display:flex;flex-direction:column;gap:3px}
+.metric span{font-size:13px;color:var(--sub);order:0}
+.metric b{font-size:19px;font-weight:750;letter-spacing:-.5px;color:var(--ink);font-variant-numeric:tabular-nums;order:1}
+.metric small{font-size:11px;color:var(--sub);order:2;line-height:1.3}
+.metric.pos b{color:var(--ink)}
 
 /* ---------- 额度说明 ---------- */
 .explain{margin:0 16px 18px}
@@ -359,8 +361,7 @@ function renderTabs(){
     tab.onclick=()=>{ book.activeCardId=c.id; saveBook(); renderAll(); };
     wrap.appendChild(tab);
   });
-  const add=el(`<div class="tab add" title="新增卡">+</div>`);
-  add.onclick=openAddCard; wrap.appendChild(add);
+
 }
 function renderPanel(){
   const c=curCard(), m=calc(c), dl=daysLeft(c.nextRepayDate);
@@ -375,15 +376,15 @@ function renderPanel(){
     <div class="bar"><i style="width:${m.pct}%"></i></div>
     <div class="bar-lab"><span>已用 ${fmt(m.used)}（${m.pct}%）</span><span>总额度 ${fmt(c.limit)}</span></div>
     <div class="metrics">
-      <div class="metric"><b>${fmt(m.used)}</b><span>已用额度</span></div>
-      <div class="metric"><b>${fmt(c.limit)}</b><span>总额度</span></div>
-      <div class="metric"><b>${fmt(c.overpay)}</b><span>溢缴款</span></div>
-      <div class="metric pos"><b>${fmt(m.remain)}</b><span>剩余额度</span></div>
-      <div class="metric"><b>${fmt(c.unbilled)}</b><span>未出账消费</span></div>
-      <div class="metric"><b>${fmt(c.bill)}</b><span>本期账单</span></div>
-      <div class="metric"><b>${fmt(c.paid)}</b><span>本期已还</span></div>
-      <div class="metric"><b>每月 ${c.billDay} 号</b><span>账单日 · 下个 ${fmtDate(c.nextBillDate)}</span></div>
-      <div class="metric"><b>每月 ${c.repayDay} 号</b><span>还款日 · ${fmtDate(c.nextRepayDate)}</span></div>
+      <div class="metric"><span>已用额度</span><b>${fmt(m.used)}</b></div>
+      <div class="metric"><span>总额度</span><b>${fmt(c.limit)}</b></div>
+      <div class="metric"><span>溢缴款</span><b>${fmt(c.overpay)}</b></div>
+      <div class="metric"><span>剩余额度</span><b>${fmt(m.remain)}</b></div>
+      <div class="metric"><span>未出账消费</span><b>${fmt(c.unbilled)}</b></div>
+      <div class="metric"><span>本期账单</span><b>${fmt(c.bill)}</b><small>${fmtDate(c.nextBillDate)}出账</small></div>
+      <div class="metric"><span>本期已还</span><b>${fmt(c.paid)}</b></div>
+      <div class="metric"><span>账单日</span><b>每月 ${c.billDay} 号</b><small>下个 ${fmtDate(c.nextBillDate)}</small></div>
+      <div class="metric"><span>还款日</span><b>每月 ${c.repayDay} 号</b><small>${fmtDate(c.nextRepayDate)}${dl!=null?" · "+dl+"天后":""}</small></div>
     </div>`;
 }
 function renderDetail(){
