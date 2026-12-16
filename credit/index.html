@@ -58,6 +58,14 @@ header{display:flex;align-items:center;justify-content:space-between;padding:18p
   font-size:19px;box-shadow:var(--shadow);border:0;cursor:pointer;color:var(--ink);font-family:inherit}
 header h1{font-size:17px;margin:0;font-weight:600}
 
+/* ---------- 门头：本期共需还合计 ---------- */
+.hero{padding:2px 16px 14px}
+.hero-top{font-size:12px;color:var(--sub)}
+.hero-row{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.hero-num{font-size:28px;font-weight:750;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1.15}
+.hero-state{font-size:13px;font-weight:600;color:var(--brand2);padding-bottom:4px}
+.hero-state.warn{color:var(--red)}
+
 /* ---------- 卡片切换 ---------- */
 .tabs{display:flex;gap:10px;padding:2px 16px 14px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
@@ -138,8 +146,10 @@ header h1{font-size:17px;margin:0;font-weight:600}
 .mask.on{display:flex}
 .sheet{width:100%;background:#fff;border-radius:22px 22px 0 0;padding:22px 20px 26px;animation:up .22s ease}
 @keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
-.sheet h3{margin:0 0 4px;font-size:17px}
-.sheet .sub{font-size:12px;color:var(--sub);margin:0 0 18px}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheet-head h3{margin:0;font-size:18px;font-weight:700}
+.sheet-x{width:30px;height:30px;border-radius:50%;border:0;background:#f1f3f5;font-size:18px;color:var(--sub);cursor:pointer;font-family:inherit;line-height:1}
+.sheet .sub{font-size:12px;color:var(--sub);margin:0 0 18px;line-height:1.6}
 .field{margin-bottom:14px}
 .field label{display:block;font-size:12px;color:var(--sub);margin-bottom:6px}
 .field input,.field select{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px;
@@ -188,6 +198,7 @@ header h1{font-size:17px;margin:0;font-weight:600}
       <h1>信用卡记账</h1>
       <button class="hround" id="btnMore" title="设置">•••</button>
     </header>
+    <div class="hero" id="hero"></div>
     <div class="tabs" id="tabs"></div>
     <div class="ops">
       <button class="op main" id="opExpense">+ 记消费</button>
@@ -218,7 +229,7 @@ header h1{font-size:17px;margin:0;font-weight:600}
       <div id="txList"></div>
     </div>
 
-    <div class="ver">v20261216-sync2 · <span class="cloud-tag" id="cloudTag">云端同步</span></div>
+    <div class="ver">v20261216-sync3 · <span class="cloud-tag" id="cloudTag">云端同步</span></div>
   </section>
 
   <!-- ===== 底部弹窗 ===== -->
@@ -408,7 +419,15 @@ function renderDetail(){
     list.appendChild(row);
   });
 }
-function renderAll(){ renderTabs(); renderPanel(); renderDetail(); }
+function cnNum(n){ return ["零","一","两","三","四","五","六","七","八","九","十"][n] ?? n; }
+function renderHero(){
+  const total=book.cards.reduce((s,c)=>s+Math.max(0,c.bill-c.paid),0);
+  const cn=cnNum(book.cards.length);
+  const state=total>0 ? `<div class="hero-state warn">待还 ${fmt(total)}</div>` : `<div class="hero-state">本期都还清了</div>`;
+  $("#hero").innerHTML=`<div class="hero-top">本期共需还（${cn}张卡合计）</div>
+    <div class="hero-row"><div class="hero-num">${fmt(total)}</div>${state}</div>`;
+}
+function renderAll(){ renderHero(); renderTabs(); renderPanel(); renderDetail(); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m])); }
 function fmtDate(s){ if(!s) return "—"; const p=s.split("-"); return `${+p[1]}月${+p[2]}日`; }
 function weekday(s){ const d=new Date(s+"T00:00:00"); return "周"+"日一二三四五六".charAt(d.getDay()); }
@@ -484,43 +503,29 @@ function openCard(card){
   const isNew=!card;
   const c=card||{id:uid(),name:"",bank:"",limit:0,billDay:10,repayDay:7,unbilled:0,bill:0,paid:0,overpay:0,
     nextBillDate:"",nextRepayDate:"",txs:[]};
-  openSheet(`<h3>${isNew?"新增信用卡":"卡资料"}</h3>
-    <p class="sub">额度基准来自银行账单，可手动校正</p>
+  openSheet(`<div class="sheet-head"><h3>${isNew?"新增信用卡":"修改"+esc(c.name)+"的资料"}</h3><button class="sheet-x" id="cancel" title="关闭">×</button></div>
+    <p class="sub">按银行 App 里现在显示的填。以后记消费、还款，已用和溢缴款会自动增减，不用再改这里；只有数字对不上时，回来把「当前已用 / 当前溢缴款」改成银行显示的就行。</p>
+    <div class="field"><label>卡的名称</label><input id="cName" value="${esc(c.name)}" placeholder="如：雅pluse"></div>
+    <div class="field"><label>总额度（元）</label><input id="cLimit" type="number" step="0.01" value="${c.limit}"></div>
     <div class="grid2">
-      <div class="field"><label>卡名称</label><input id="cName" value="${esc(c.name)}" placeholder="如：飞Pluse"></div>
-      <div class="field"><label>银行</label><input id="cBank" value="${esc(c.bank)}" placeholder="如：招商银行"></div>
-      <div class="field"><label>总额度</label><input id="cLimit" type="number" step="0.01" value="${c.limit}"></div>
       <div class="field"><label>账单日（每月几号）</label><input id="cBillDay" type="number" min="1" max="31" value="${c.billDay}"></div>
       <div class="field"><label>还款日（每月几号）</label><input id="cRepayDay" type="number" min="1" max="31" value="${c.repayDay}"></div>
-      <div class="field"><label>下个还款日</label><input id="cRepayDate" type="date" value="${c.nextRepayDate||""}"></div>
-      <div class="field"><label>下个账单日</label><input id="cBillDate" type="date" value="${c.nextBillDate||""}"></div>
-      <div class="field"><label>溢缴款</label><input id="cOverpay" type="number" step="0.01" value="${c.overpay}"></div>
-      <div class="field"><label>未出账消费</label><input id="cUnbilled" type="number" step="0.01" value="${c.unbilled}"></div>
-      <div class="field"><label>本期账单</label><input id="cBill" type="number" step="0.01" value="${c.bill}"></div>
-      <div class="field"><label>本期已还</label><input id="cPaid" type="number" step="0.01" value="${c.paid}"></div>
     </div>
-    <div class="sheet-actions">
-      ${isNew?"":'<button class="danger" id="delCard">删除此卡</button>'}
-      <button class="btn btn-line" id="cancel">取消</button>
-      <button class="btn btn-primary" id="saveCard">保存</button></div>`);
+    <div class="grid2">
+      <div class="field"><label>当前已用（元）</label><input id="cUsed" type="number" step="0.01" value="${c.unbilled}"></div>
+      <div class="field"><label>当前溢缴款（元）</label><input id="cOverpay" type="number" step="0.01" value="${c.overpay}"></div>
+    </div>
+    <div class="sheet-actions"><button class="btn btn-primary" id="saveCard">保存修改</button></div>`);
   $("#cancel").onclick=closeSheet;
   $("#saveCard").onclick=()=>{
     const name=$("#cName").value.trim(); if(!name){ toast("请填卡名称"); return; }
     Object.assign(c,{
-      name, bank:$("#cBank").value.trim(),
+      name,
       limit:+$("#cLimit").value||0, billDay:+$("#cBillDay").value||10, repayDay:+$("#cRepayDay").value||7,
-      nextRepayDate:$("#cRepayDate").value, nextBillDate:$("#cBillDate").value,
-      overpay:+$("#cOverpay").value||0, unbilled:+$("#cUnbilled").value||0,
-      bill:+$("#cBill").value||0, paid:+$("#cPaid").value||0
+      unbilled:+$("#cUsed").value||0, overpay:+$("#cOverpay").value||0
     });
     if(isNew){ book.cards.push(c); book.activeCardId=c.id; }
     closeSheet(); persist().then(renderAll); toast(isNew?"卡片已添加":"已保存");
-  };
-  if(!isNew) $("#delCard").onclick=()=>{
-    if(book.cards.length<=1){ toast("至少保留一张卡"); return; }
-    if(!confirm("删除卡片「"+c.name+"」及其全部明细？")) return;
-    book.cards=book.cards.filter(x=>x.id!==c.id); book.activeCardId=book.cards[0].id;
-    closeSheet(); persist().then(renderAll); toast("卡片已删除");
   };
 }
 function openAddCard(){ openCard(null); }
@@ -555,8 +560,17 @@ $("#btnMore").onclick=()=>{
     <div class="sheet-actions">
       <button class="btn btn-line" id="cancel">关闭</button>
       <button class="btn btn-primary" id="logout">退出登录</button></div>
+    <div class="sheet-actions" style="margin-top:12px"><button class="btn btn-line" id="addCardBtn">＋ 新增卡片</button><button class="btn btn-line" id="delCurCard">删除当前卡</button></div>
     <button class="danger" id="resetAll" style="color:#dc2626">清空云端账本并重置</button>`);
   $("#cancel").onclick=closeSheet;
+  $("#addCardBtn").onclick=()=>openCard(null);
+  $("#delCurCard").onclick=()=>{
+    if(book.cards.length<=1){ toast("至少保留一张卡"); return; }
+    const c=curCard();
+    if(!confirm("删除卡片「"+c.name+"」及其全部明细？")) return;
+    book.cards=book.cards.filter(x=>x.id!==c.id); book.activeCardId=book.cards[0].id;
+    closeSheet(); persist().then(renderAll); toast("卡片已删除");
+  };
   $("#logout").onclick=()=>{
     localStorage.removeItem(TOKEN_KEY); localStorage.removeItem("cc_user");
     closeSheet(); showLogin();
