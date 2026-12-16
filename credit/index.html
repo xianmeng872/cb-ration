@@ -170,8 +170,8 @@ header h1{font-size:17px;margin:0;font-weight:600}
     <div class="login-logo">💳</div>
     <div class="login-t"><h1>信用卡记账</h1><p id="loginSub">登录账号，跨设备同步额度与明细</p></div>
     <div class="login-box">
-      <div class="field"><label>用户名</label><input id="authUser" autocomplete="username" placeholder="字母/数字，2-20位"></div>
-      <div class="field"><label>密码</label><input id="authPass" type="password" autocomplete="current-password" placeholder="至少6位"></div>
+      <div class="field"><label>用户名</label><input id="authUser" autocomplete="username" placeholder="随便起个名字"></div>
+      <div class="field"><label>密码</label><input id="authPass" type="password" autocomplete="current-password" placeholder="4位以上数字"></div>
       <div class="err" id="loginErr"></div>
       <button class="btn btn-primary" id="authSubmit">登录</button>
       <div style="text-align:center"><button class="link-btn" id="authSwitch">没有账号？注册一个</button></div>
@@ -586,8 +586,8 @@ $("#authSwitch").onclick=()=>setAuthMode(authMode==="login"?"register":"login");
 async function auth(mode){
   const u=$("#authUser").value.trim(), p=$("#authPass").value;
   const err=$("#loginErr");
-  if(!/^[A-Za-z0-9_-]{2,20}$/.test(u)){ err.textContent="用户名2-20位（字母数字下划线横线）"; return; }
-  if(p.length<6){ err.textContent="密码至少6位"; return; }
+  if(!/^[A-Za-z0-9_-]{2,20}$/.test(u)){ err.textContent="名字用字母或数字，至少2个字"; return; }
+  if(p.length<4){ err.textContent="密码至少4位"; return; }
   err.textContent=""; $("#authSubmit").disabled=true;
   try{
     const r=await fetch(API_BASE+"/api/"+mode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:u,pass:p})});
